@@ -57,7 +57,7 @@ export function appVersion(app) {
 }
 
 /** Turn what the sessions returned into named checks: [{name, ok, detail}]. */
-export function judge({inventory, profiled, stock, profileInstalled}) {
+export function judge({inventory, opened, profiled, stock, profileInstalled}) {
   const checks = [];
   const add = (name, ok, detail) => checks.push({name, ok: Boolean(ok), detail});
   add('a new runtime starts and answers', !inventory.error, inventory.error ?? 'ok');
@@ -66,6 +66,10 @@ export function judge({inventory, profiled, stock, profileInstalled}) {
   const state = found ? JSON.parse(found[1]) : null;
   add('apps are listed without an error', state && state.errors.length === 0 && state.apps > 0,
     state ? `${state.apps} apps${state.errors.length ? '; ' + state.errors.join('; ') : ''}` : inventory.text.slice(-200));
+  // An app that does not exist: the runtime must be the one to say so. Any other error means that
+  // something in between (a filter's guard) breaks every app call.
+  const answer = /OPENED (.*)/.exec(opened.text)?.[1] ?? opened.error ?? opened.text.slice(0, 200);
+  add('an app request reaches the runtime', /Invalid app/.test(answer), answer.slice(0, 200));
   if (profileInstalled) {
     add('the documentation filter loads', !/was not loaded/.test(profiled.stderr), (/.*was not loaded.*/.exec(profiled.stderr) ?? ['ok'])[0]);
     add('the shortened documentation is given', /Context profile/.test(profiled.text) && profiled.text.length < stock.text.length,
@@ -81,9 +85,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const result = {checked: new Date().toISOString(), ...appVersion(app), launcher: launcher === installed ? 'installed' : 'repository', profile: profileInstalled};
   try {
     const inventory = await session('const s = await cua.getState({emit: false}); nodeRepl.write("CHECK " + JSON.stringify({apps: s.apps.length, errors: s.errors ?? []}));');
+    const opened = await session('const said = await cua.getApp("No Such App (check)").then(() => "it was opened", e => String(e.message)); nodeRepl.write("OPENED " + said);');
     const profiled = profileInstalled ? await session('await cua.rewriteDocumentation();') : null;
     const stock = profileInstalled ? await session('await cua.rewriteDocumentation();', {env: {CUA_PROXY: 'off'}}) : null;
-    result.checks = judge({inventory, profiled, stock, profileInstalled});
+    result.checks = judge({inventory, opened, profiled, stock, profileInstalled});
   } catch (error) {
     result.checks = [{name: 'a new runtime starts and answers', ok: false, detail: error.message}];
   }

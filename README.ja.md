@@ -6,15 +6,15 @@
 OpenAI や Anthropic の製品ではありません。
 
 デスクトップアプリの中のランタイムは、普通の MCP サーバー（標準入出力）です。このリポジトリは、その無改変の
-サーバーを、アプリが自分用に書き出している起動設定のまま Claude Code 向けに起動します。
+サーバーを、アプリ同梱の `@oai/cua-repl` から組み立てた起動設定で Claude Code 向けに起動します。
 
 ```
-Claude Code ── MCP（標準入出力） ── launch ── ［cua-proxy（入っていれば）］ ── node_repl（ChatGPT.app / Codex.app の中）
-                                                                                   └─ アプリ自身の Computer Use サービス
+Claude Code ── MCP（標準入出力） ── launch（cua-proxy があれば同一プロセス内で実行） ── node_repl（ChatGPT.app / Codex.app の中）
+                                                                                            └─ アプリ自身の Computer Use サービス
 ```
 
-橋渡し用の常駐プロセスも、ランタイムの複製も、保存したスキーマもありません。起動のたびにデスクトップアプリ自身の
-プラグイン設定から読むので、アプリが更新されてもこちらで行う作業はありません。
+橋渡し用の常駐プロセスも、ランタイムの複製も、保存したスキーマもありません。起動のたびにデスクトップアプリ同梱の
+`@oai/cua-repl` から環境を組み立てるため、Codex デスクトップアプリを起動していなくても、アプリ更新直後でもそのまま動きます。
 
 ## 使えるもの
 
@@ -40,7 +40,7 @@ Claude Code ── MCP（標準入出力） ── launch ── ［cua-proxy（
 
 ## インストール
 
-macOS、Computer Use を有効にして一度は開いた Codex デスクトップアプリ、Claude Code が必要です。
+macOS、インストール済みの Codex デスクトップアプリ（`ChatGPT.app` または `Codex.app`、起動していなくてよい）、Claude Code が必要です。
 
 ```sh
 sh install.sh                     # MCP サーバー "codex-computer-use"、ターン終了のフック、拒否ルール1つを追加
@@ -60,7 +60,7 @@ sh install.sh uninstall
 ## デスクトップアプリが更新されたら
 
 - **Codex アプリが起動していなくても使えます。** 起動スクリプトが新しいランタイムを起こし、ランタイムが Computer Use のサービスを自分で起動します（26.1111 で確認）。
-- **更新前から動いていたセッションは、つなぎ直しが必要です。** アプリの更新より前に起動したランタイムは、新しい版のサービスに届かなくなり、アプリの操作が "Sky Computer Use native pipe startup failed" で失敗します（26.1105 → 26.1111 の更新で確認）。Claude Code で `/mcp` からこのサーバーをつなぎ直すか、新しいセッションを始めてください。cua-context-profile が入っていれば、このエラーにその旨の案内が付きます。
+- **更新前から動いていたセッションは、cua-context-profile の中継があれば自動で切り替わります。** 次の呼び出しのときに新しい版のランタイムが起動します。中継を使わない場合は、アプリの操作が "Sky Computer Use native pipe startup failed" で失敗するので、`/mcp` からつなぎ直すか、新しいセッションを始めてください。
 - **更新後の確認。** `sh check.sh` が、この Mac のアプリに対して次を確かめます：新しいランタイムが起動して応答する／見えるツールがアプリ自身の有効にしているものと同じ／アプリの一覧がエラーなく取れる／（cua-context-profile があれば）フィルターが読み込まれ、短くした説明文が返り、入口の API が残っている。`sh check.sh --record` は結果を `upstream/verified.json` に残します。
 - GitHub Actions（`upstream.yml`）は公開されている新しい版を6時間ごとに記録し、確認用の下書き PR を作ります。CI は macOS のアプリを動かせないので、互換の確認は上の `check.sh` をこの Mac で実行して行います。
 

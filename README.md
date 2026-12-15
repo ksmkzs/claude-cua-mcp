@@ -6,15 +6,17 @@ Use the Computer Use (CUA) runtime of the installed Codex desktop app from Claud
 It is not an OpenAI or Anthropic product.
 
 The runtime inside the desktop app is an ordinary MCP stdio server. This repository starts that same,
-unmodified server for Claude Code, with the launch settings the desktop app writes for itself:
+unmodified server for Claude Code, building the launch environment directly from the `@oai/cua-repl`
+package bundled inside the desktop app:
 
 ```
-Claude Code ── MCP (stdio) ── launch ── [cua-proxy, if installed] ── node_repl (inside ChatGPT.app / Codex.app)
-                                                                            └─ the app's own Computer Use service
+Claude Code ── MCP (stdio) ── launch (+ cua-proxy in-process, if installed) ── node_repl (inside ChatGPT.app / Codex.app)
+                                                                                     └─ the app's own Computer Use service
 ```
 
-There is no bridge process, no copy of the runtime and no saved schema: the settings are read from the
-desktop app's own plugin configuration at every start, so an app update needs nothing done here.
+There is no bridge process, no copy of the runtime and no saved schema: the settings are built from the
+app's bundled `@oai/cua-repl` module at every start, so it works without opening or running the desktop app
+and stays aligned across app updates.
 
 ## What you get
 
@@ -41,7 +43,7 @@ promise: if the vendor narrows this, this stops working and the remaining route 
 
 ## Install
 
-Requires macOS, the Codex desktop app opened at least once with Computer Use enabled, and Claude Code.
+Requires macOS, the installed Codex desktop app (`ChatGPT.app` or `Codex.app`; it does not have to be running), and Claude Code.
 
 ```sh
 sh install.sh                 # add the MCP server "codex-computer-use", a turn-end hook and one deny rule
