@@ -57,7 +57,7 @@ export function appVersion(app) {
 }
 
 /** Turn what the sessions returned into named checks: [{name, ok, detail}]. */
-export function judge({inventory, opened, profiled, stock, profileInstalled}) {
+export function judge({inventory, opened, profiled, stock, profileInstalled, clipboard = null}) {
   const checks = [];
   const add = (name, ok, detail) => checks.push({name, ok: Boolean(ok), detail});
   add('a new runtime starts and answers', !inventory.error, inventory.error ?? 'ok');
@@ -76,6 +76,7 @@ export function judge({inventory, opened, profiled, stock, profileInstalled}) {
       `${profiled.text.length} characters with the profile, ${stock.text.length} without`);
     add('the entry points are still in the shortened documentation', ['getState', 'getAXState', 'cua_repl'].every(word => profiled.text.includes(word)), 'getState, getAXState, cua_repl');
   }
+  if (clipboard) add('the agent clipboard is reached from inside the runtime', /CLIPBOARD agent-日本/.test(clipboard.text), (/CLIPBOARD .*/.exec(clipboard.text)?.[0] ?? clipboard.text).slice(0, 200));
   return checks;
 }
 
@@ -88,7 +89,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const opened = await session('const said = await cua.getApp("No Such App (check)").then(() => "it was opened", e => String(e.message)); nodeRepl.write("OPENED " + said);');
     const profiled = profileInstalled ? await session('await cua.rewriteDocumentation();') : null;
     const stock = profileInstalled ? await session('await cua.rewriteDocumentation();', {env: {CUA_PROXY: 'off'}}) : null;
-    result.checks = judge({inventory, opened, profiled, stock, profileInstalled});
+    // A clipboard of the session's own; the system clipboard is not involved.
+    const clipboard = existsSync(join(homedir(), '.local', 'share', 'cua-proxy', 'filters.d', '70-clipboard.mjs'))
+      ? await session('const said = await (async () => { await cua.clipboard.writeText("agent-日本"); return cua.clipboard.readText(); })().catch(e => String(e.message)); nodeRepl.write("CLIPBOARD " + said);') : null;
+    result.checks = judge({inventory, opened, profiled, stock, profileInstalled, clipboard});
   } catch (error) {
     result.checks = [{name: 'a new runtime starts and answers', ok: false, detail: error.message}];
   }

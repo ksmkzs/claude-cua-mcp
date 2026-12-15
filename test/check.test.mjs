@@ -31,3 +31,11 @@ test('each thing an app update can break is named', () => {
   const guardBroken = judge({inventory: good, profileInstalled: false, opened: {...opened, text: "OPENED 'get' on proxy: property 'get_app_state' is read-only"}});
   assert.equal(guardBroken[3].ok, false);
 });
+
+test('the agent clipboard is checked when it is installed', () => {
+  const base = {inventory: {tools: [], text: ''}, opened: {text: ''}, profileInstalled: false};
+  const named = more => judge({...base, ...more}).find(c => /clipboard/.test(c.name));
+  assert.equal(named({}), undefined);
+  assert.equal(named({clipboard: {text: 'CLIPBOARD agent-日本'}}).ok, true);
+  assert.equal(named({clipboard: {text: 'CLIPBOARD cua-proxy: the agent clipboard did not answer (EPERM).'}}).ok, false);
+});
