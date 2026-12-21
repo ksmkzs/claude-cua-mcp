@@ -4,11 +4,11 @@
   "releases": [
     {
       "architecture": "arm64",
-      "build": "45005",
-      "length": "746238987",
-      "published": "Sat, 19 Dec 2026 04:43:19 +0000",
-      "url": "https://persistent.oaistatic.com/codex-app-prod/ChatGPT-darwin-arm64-26.1215.41732.zip",
-      "version": "26.1215.41732"
+      "build": "46709",
+      "length": "746241968",
+      "published": "Mon, 21 Dec 2026 13:27:08 +0000",
+      "url": "https://persistent.oaistatic.com/codex-app-prod/ChatGPT-darwin-arm64-26.1215.61830.zip",
+      "version": "26.1215.61830"
     }
   ],
   "runtime_compatibility": "not_verified"
